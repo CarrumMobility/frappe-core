@@ -67,7 +67,7 @@ def save_pdf(
 
 	from core.s3_file_storage import build_object_key, public_file_url, s3_enabled, s3_put_bytes
 
-	stem, ext = os.path.splitext(re.sub(r"[/\\%?#]", "_", file_name or "document.pdf"))
+	stem, ext = os.path.splitext(re.sub(r"[/\\%?#,]", "_", file_name or "document.pdf"))
 	unique_name = f"{stem or 'document'}_{frappe.generate_hash(length=16)}{ext}"
 	values = {
 		"doctype": "File",

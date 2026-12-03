@@ -25,8 +25,9 @@ def _unique_safe_file_name(file_doc: File) -> str:
 	Frappe's generate_file_name() checks the local disk; with S3-only writes that path is
 	often missing, so the same display name would reuse one S3 key and overwrite objects.
 	Always embed content hash (or a random id) in the stored file name.
+	Commas are replaced too: multi-file Attach fields store URLs comma separated.
 	"""
-	raw = re.sub(r"[/\\%?#]", "_", file_doc.file_name or "file")
+	raw = re.sub(r"[/\\%?#,]", "_", file_doc.file_name or "file")
 	stem, ext = os.path.splitext(raw)
 	if not stem:
 		stem = "file"

@@ -317,9 +317,26 @@ class UtilService:
         if frappe.session.user == "Guest":
             return
 
-        path = frappe.request.path or ""
+        # Only Administrator gets the Frappe desk, whatever the user's roles, desk_access or user type.
+        if "Administrator" in frappe.get_roles():
+            return
 
-        if path.startswith("/app"):
+        path = (frappe.request.path or "").strip("/ ")
+
+        # Skip requests that can never be the desk. Some requests can only return data or a file, never the desk page:
+        if path.startswith(("api/", "assets/", "files/", "private/files/")):
+            return
+
+        # Old desk routes (/app, /apps) only redirect to /desk in Frappe 16.
+        if path.startswith("app"):
+            frappe.throw(frappe._("Desk access is disabled"), title=frappe._("Permission Error"))
+
+        # Frappe 16 can render the desk on more URLs than /desk: "/" (and /index) is the desk home page
+        # for System Users. Resolve the page Frappe is about to render and block it if it is the desk.
+        from frappe.website.path_resolver import resolve_path
+
+        endpoint = "desk" if path == "desk" or path.startswith("desk/") else resolve_path(path)
+        if endpoint == "desk" or str(endpoint).startswith("desk/"):
             frappe.throw(frappe._("Desk access is disabled"), title=frappe._("Permission Error"))
 
     def block_password_change(*args, **kwargs):

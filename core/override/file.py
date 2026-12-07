@@ -7,6 +7,7 @@ import frappe
 from frappe import _
 from frappe.core.doctype.file.file import File as FrappeFile
 from frappe.utils import cint
+
 from core.s3_file_storage import (
 	file_uses_s3,
 	s3_enabled,
@@ -14,6 +15,7 @@ from core.s3_file_storage import (
 	s3_head_exists,
 	s3_object_key,
 )
+
 if TYPE_CHECKING:
 	pass
 
@@ -47,6 +49,7 @@ class File(FrappeFile):
 			self.is_private = cint("/private/files/" in (s3_object_key(self) or ""))
 			return
 		super().set_is_private()
+
 	def validate_file_path(self):
 		if s3_enabled() and file_uses_s3(self):
 			return
@@ -54,7 +57,6 @@ class File(FrappeFile):
 
 	def validate_file_on_disk(self):
 		if s3_enabled() and file_uses_s3(self):
-			if not s3_head_exists(self):
 			# Frappe's attach_files_to_document makes one File for the whole field value,
 			# so a multi-file value arrives here as several URLs: check each one.
 			exists = self._all_s3_parts_exist() if self._is_multi_url() else s3_head_exists(self)
@@ -73,8 +75,10 @@ class File(FrappeFile):
 	def get_content(self) -> bytes:
 		if self.is_folder:
 			return super().get_content()
+
 		if self.get("content"):
 			return super().get_content()
+
 		if s3_enabled() and file_uses_s3(self):
 			if self.file_url:
 				self.validate_file_url()
@@ -85,4 +89,5 @@ class File(FrappeFile):
 			except UnicodeDecodeError:
 				pass
 			return self._content
+
 		return super().get_content()
